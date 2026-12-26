@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mugary Business</title>
+<meta name="claude:search" content="Protótipo navegável de um marketplace generalista em kwanzas. Permite pesquisar, vender, negociar, comprar e acompanhar encomendas, com verificação opcional. Todos os dados e pagamentos são simulados.">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b1a;--mu:#6d6a65;--ln:#e3e0da;--ac:#b4232c;--act:#fff;--soft:#f8e9ea;--ok:#1d7a46}
+@media (prefers-color-scheme:dark){:root{--bg:#131211;--card:#1e1d1b;--tx:#f1efec;--mu:#a29e97;--ln:#33312d;--ac:#ff6b6f;--act:#1b0506;--soft:#3a1f21;--ok:#5fd394}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif;padding-bottom:74px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--ln);padding:10px 14px}
+.w{max-width:980px;margin:0 auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+h1{font-size:19px;margin:0;color:var(--ac);cursor:pointer}
+h2{font-size:18px;margin:18px 0 10px}
+h3{font-size:15px;margin:14px 0 6px}
+main{padding:0 14px 20px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--ln);border-radius:9px;padding:9px 11px;min-width:0}
+input[type=checkbox],input[type=radio]{width:auto}
+label{display:block;margin:9px 0;font-size:14px}
+button{cursor:pointer;background:var(--card);border:1px solid var(--ln);border-radius:9px;padding:8px 13px}
+button.p{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:600}
+button.on{background:var(--soft);border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.item{cursor:pointer}
+.ph{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:58px;background:var(--soft);position:relative}
+.ph img{width:100%;height:100%;object-fit:cover;position:absolute}
+.pad{padding:10px 12px}
+.mu{color:var(--mu);font-size:13px}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin:10px 0}
+.tag{font-size:12px;border:1px solid var(--ok);color:var(--ok);border-radius:20px;padding:1px 8px;white-space:nowrap}
+.price{font-weight:700}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}
+.chips button{white-space:nowrap}
+.msg{max-width:78%;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--ln);margin:6px 0;width:fit-content}
+.msg.me{margin-left:auto;background:var(--soft)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:space-around;z-index:5;padding:5px 0}
+nav button{border:0;background:none;font-size:12px;padding:4px 6px}
+nav b{display:block;font-size:19px}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:20px;display:none;z-index:9;max-width:90%}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.gal img{min-width:100%;aspect-ratio:1;object-fit:cover;scroll-snap-align:start}
+.qr{background:#fff;padding:10px;width:max-content;border-radius:8px;margin:8px 0}video{width:100%;max-width:360px;border-radius:12px;display:none;margin-top:8px}
+.step{padding:3px 0;color:var(--mu)}.step.d{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="w row"><h1 data-a="go" data-v="home">Mugary Business</h1><span class="mu">Protótipo · dados simulados</span><span class="sp"></span><button data-a="go" data-v="notif" aria-label="Notificações">🔔</button><button data-a="go" data-v="help">Ajuda</button><button data-a="go" data-v="register">Conta</button></div></header>
+<main class="w" id="app">A carregar…</main>
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+const CATS={Moda:'👕','Telemóveis':'📱','Electrónica':'💻',Casa:'🛋️','Crianças':'🧸',Desporto:'⚽',Livros:'📚',Beleza:'💄','Auto e Moto':'🛵',Outros:'📦'};
+const CONDS=['Novo com etiqueta','Novo','Muito bom','Bom','Satisfatório'];
+const PROVS=['Luanda','Benguela','Huambo','Huíla','Cabinda','Outra'];
+const SHIP={'Ponto de recolha':1500,'Entrega ao domicílio':3000,'Encontro em mão':0};
+const mk=(id,t,cat,price,cond,seller,prov,ico,brand)=>({id,t,cat,price,cond,seller,prov,ico,brand,desc:t+' em estado '+cond.toLowerCase()+'. Aceito propostas.',sold:false,bump:false});
+let S={v:'home',arg:null,cat:'',q:'',cond:'',prov:'',max:'',sort:'new',favs:[],follow:[],bundle:[],saved:[],idv:false,vac:false,disc:10,pro:false,bal:45000,pend:0,nid:100,
+items:[mk(1,'iPhone 12 128 GB','Telemóveis',280000,'Muito bom','Ana','Luanda','📱','Apple'),mk(2,'Portátil HP 14"','Electrónica',195000,'Bom','Kiala','Benguela','💻','HP'),mk(3,'Sofá de 3 lugares','Casa',120000,'Bom','Ana','Luanda','🛋️','—'),mk(4,'Sapatilhas tamanho 42','Moda',22000,'Novo','Nzinga','Luanda','👟','Nike'),mk(5,'Bicicleta de criança','Crianças',35000,'Satisfatório','Kiala','Huambo','🚲','—'),mk(6,'Colecção de 8 livros','Livros',12000,'Muito bom','Nzinga','Huíla','📚','Vários'),mk(7,'Capacete de mota','Auto e Moto',18000,'Novo com etiqueta','Ana','Luanda','🪖','LS2'),mk(8,'Bola de futebol','Desporto',8000,'Novo','Kiala','Cabinda','⚽','Adidas')],
+chats:[{id:1,item:1,with:'Ana',msgs:[{me:false,t:'Olá! Ainda está disponível.'}]}],orders:[],reviews:{Ana:[[5,'Entrega rápida.']],Kiala:[[4,'Tudo conforme.']],Nzinga:[[5,'Muito simpática.']]},notes:['Bem-vindo à Mugary Business!'],reports:[],moves:[]};
+const $=s=>document.querySelector(s);
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const kz=n=>Math.round(n).toLocaleString('pt-PT')+' Kz';
+const item=id=>S.items.find(i=>i.id==id);
+const fee=p=>Math.round(p*.05+200);
+const opts=(a,s)=>a.map(x=>`<option ${x===s?'selected':''}>${E(x)}</option>`).join('');
+const note=t=>S.notes.unshift(t);
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600)}
+const pics=i=>i.imgs&&i.imgs.length>1?`<div class="gal">${i.imgs.map(x=>`<img alt="" src="${x}">`).join('')}</div><div class="mu pad">${i.imgs.length} fotografias: deslize para ver</div>`:pic(i);
+const pic=i=>`<div class="ph">${i.img?`<img alt="" src="${i.img}">`:i.ico}</div>`;
+const card=i=>`<div class="card item" data-a="go" data-v="item" data-id="${i.id}">${pic(i)}<div class="pad"><div class="row"><span class="price">${kz(i.price)}</span><span class="sp"></span><button data-a="fav" data-id="${i.id}" class="${S.favs.includes(i.id)?'on':''}" aria-label="Favorito">♥</button></div><div>${E(i.t)}</div><div class="mu">${E(i.cond)} · ${E(i.prov)}${i.bump?' · ⭐ Destaque':''}${i.sold?' · Vendido':''}</div></div></div>`;
+const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<div class="box mu">Ainda não há artigos aqui.</div>';
+function results(){let a=S.items.filter(i=>!i.sold&&!(S.vac&&i.seller==='Eu')&&(!S.cat||i.cat===S.cat)&&(!S.cond||i.cond===S.cond)&&(!S.prov||i.prov===S.prov)&&(!S.max||i.price<=+S.max)&&(i.t+' '+i.brand+' '+i.seller).toLowerCase().includes(S.q.toLowerCase()));
+return a.sort((x,y)=>(y.bump-x.bump)||(S.sort==='low'?x.price-y.price:S.sort==='high'?y.price-x.price:y.id-x.id))}
+function chatFor(it){let c=S.chats.find(c=>c.item==it.id);if(!c){c={id:S.nid++,item:it.id,with:it.seller,msgs:[]};S.chats.unshift(c)}return c}
+const TERMS=[['Conta','Só maiores de 18 anos, com dados verdadeiros e uma conta por pessoa. A verificação de identidade é opcional.'],['Artigos proibidos','Roubados ou falsificados, armas, drogas, medicamentos, álcool, tabaco, animais, documentos, contas, aparelhos bloqueados e tudo o que a lei proíba.'],['Pagamentos e taxas','Pagar sempre na plataforma. Vender não tem comissão. Protecção: 5% + 200 Kz. Verificação (5 000 Kz) e destaque (1 000 Kz) são opcionais.'],['Entregas','O vendedor entrega o artigo à Mugary Entregas em 5 dias úteis, ou a compra é cancelada. A entrega confirma-se com o código do comprador.'],['Disputas','O comprador tem 48 horas após a entrega para reclamar, com fotografias. O valor fica retido até à decisão. Os direitos dados pela lei mantêm-se.'],['Dados e lei','Dados tratados segundo a Lei n.º 22/11. Aplica-se a lei angolana, incluindo a Lei n.º 15/03 de Defesa do Consumidor.']];
+const POINTS=['Ponto Talatona (exemplo)','Ponto Kilamba (exemplo)','Ponto Maianga (exemplo)'];
+const DONE=['Concluída','Cancelada','Reembolsada'];
+function log(o,st){o.st=st;(o.hist||(o.hist=[])).push([st,new Date().toLocaleString('pt-PT')]);note('Encomenda '+o.track+': '+st)}
+function newTrack(){let t;do{t='MB-'+Math.random().toString(36).slice(2,8).toUpperCase()}while(S.orders.some(o=>o.track===t));return t}
+function prep(o){if(!o.track)o.track=newTrack();if(!o.code)o.code=String(1000+Math.floor(Math.random()*9000));if(!o.hist)o.hist=[[o.st,'']];return o}
+const timeline=o=>o.hist.map(h=>`<div class="step d">✓ ${h[0]} <span class="mu">${h[1]}</span></div>`).join('');
+function nextStep(o){if(o.ship==='Encontro em mão'||DONE.includes(o.st)||o.st==='Em disputa'||o.st==='Entregue')return null;
+if(o.st==='Paga')return o.drop?['Recebida no ponto do vendedor','No ponto de entrega']:['Recolhida no vendedor','Recolhida'];
+if(o.st==='No ponto de entrega')return ['Estafeta recolheu no ponto','Recolhida'];
+if(o.st==='Recolhida')return o.ver?['Entregar para verificação','Em verificação electrónica']:['Saiu para entrega','Em trânsito'];
+if(o.st==='Em verificação electrónica')return ['Aprovada na verificação','Em trânsito'];
+if(o.st==='Em trânsito'&&o.ship==='Ponto de recolha')return ['Chegou ao ponto de recolha','No ponto de recolha'];
+return ['Confirmar entrega ao comprador','Entregue']}
+function label(o){return `<div class="qr" data-qr="${o.track}"></div><div style="font-size:20px;font-weight:700;letter-spacing:2px">${o.track}</div><div class="mu">Escreva este código no pacote ou mostre o QR no balcão. Destino: ${E(o.ship==='Ponto de recolha'?o.point||o.addr:'domicílio')}</div>`}
+function orderCard(o){prep(o);const sale=o.sale,open=!DONE.includes(o.st)&&o.st!=='Em disputa';let h=`<div class="box"><b>${sale?'Venda':'Compra'} ${o.track}</b> · ${kz(o.total)}<div>${o.names.map(E).join(', ')}</div><div class="mu">${o.ship}${o.point?': '+E(o.point):''}</div>`;
+if(sale&&o.ship!=='Encontro em mão'&&o.st==='Paga')h+=`<h3>Onde deixar a encomenda</h3><select data-drop="${o.id}"><option value="">O estafeta recolhe na minha morada</option>${opts(POINTS,o.drop)}</select>${label(o)}`;
+if(!sale&&o.ship!=='Encontro em mão'&&open)h+=`<p>O seu código de levantamento: <b>${o.code}</b><br><span class="mu">Só o diga quando receber o pacote.</span></p>`;
+h+=timeline(o)+'<div class="row" style="margin-top:8px">';
+if(o.ship!=='Encontro em mão'&&open&&o.st!=='Entregue')h+=`<button data-a="track" data-id="${o.id}">Ver código e rastreio</button>`;
+if(o.ship==='Encontro em mão'&&o.st==='Paga')h+=`<button class="p" data-a="meet" data-id="${o.id}">Encontro realizado</button>`;
+if(!sale&&o.st==='Paga')h+=`<button data-a="cancel" data-id="${o.id}">Cancelar</button>`;
+if(o.st==='Entregue')h+=sale?`<button data-a="ok" data-id="${o.id}">Simular confirmação do comprador</button>`:`<button class="p" data-a="ok" data-id="${o.id}">Está tudo bem</button><button data-a="dispute" data-id="${o.id}">Há um problema</button>`;
+if(o.st==='Em disputa')h+=`<span>O pagamento fica retido.</span><button data-a="refund" data-id="${o.id}">Simular reembolso</button>`;
+h+='</div>';if(!sale&&o.st==='Concluída'&&!o.rated)h+=`<div class="row" style="margin-top:8px"><select id="r${o.id}" style="width:auto">${[5,4,3,2,1].map(n=>`<option value="${n}">${n} ★</option>`).join('')}</select><input id="rt${o.id}" placeholder="Comentário" style="flex:1"><button data-a="rate" data-id="${o.id}">Avaliar</button></div>`;
+return h+'</div>'}
+function scanned(){const o=S.orders.find(o=>o.track===S.scan);if(!S.scan)return '';if(!o)return '<div class="box">Código não encontrado neste aparelho.</div>';const n=mine(o)?nextStep(o):null;
+return `<div class="box"><b>${o.track}</b> · ${o.st}<div>${o.names.map(E).join(', ')}</div><div class="mu">${o.ship}: ${E(o.point||o.addr||'—')}</div>${n?(n[1]==='Entregue'?`<label>Código de levantamento do comprador<input id="bc" inputmode="numeric"></label>`:'')+`<button class="p" data-a="advance" data-id="${o.id}">${n[0]}</button>`+(o.st==='Em verificação electrónica'?` <button data-a="refund" data-id="${o.id}">Reprovada: reembolsar</button>`:''):'<p class="mu">'+(nextStep(o)?'Esta etapa cabe a: '+(holder(o)?E(holder(o)):'um estafeta')+'.':'Sem acções pendentes para esta encomenda.')+'</p>'}</div>`}
+const ROLES={estafeta:'Estafeta',ponto:'Atendente de ponto de recolha',admin:'Administrador'};
+function holder(o){if(o.st==='Paga'&&o.drop)return o.drop;if(o.ship==='Ponto de recolha'&&['Em trânsito','No ponto de recolha'].includes(o.st))return o.point;return ''}
+const mine=o=>!!S.staff&&!!nextStep(o)&&(S.staff.role==='ponto'?holder(o)===S.staff.point:S.staff.role==='estafeta'&&!holder(o));
+let stream=null;
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function readQR(src,w,h){if(!window.jsQR||!w)return null;const c=document.createElement('canvas'),k=Math.min(1,900/w);c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);return r&&r.data}
+function found(t){stopCam();S.scan=String(t).trim().toUpperCase();render()}
+function tick(){const v=$('#cam');if(!stream||!v)return stopCam();const t=readQR(v,v.videoWidth,v.videoHeight);if(t)return found(t);requestAnimationFrame(tick)}
+const V={
+home:()=>`<div class="chips"><button data-a="cat" data-v="" class="${S.cat?'':'on'}">Tudo</button>${Object.keys(CATS).map(c=>`<button data-a="cat" data-v="${c}" class="${S.cat===c?'on':''}">${CATS[c]} ${c}</button>`).join('')}</div>
+${S.follow.length&&!S.cat?`<h2>De quem segue</h2>${grid(S.items.filter(i=>S.follow.includes(i.seller)&&!i.sold))}`:''}<h2>${S.cat||'Para si'}</h2>${grid(results())}`,
+search:()=>`<h2>Pesquisar</h2><input id="q" placeholder="Artigo, marca ou vendedor" value="${E(S.q)}">
+<div class="two" style="margin:0"><label>Categoria<select data-f="cat"><option value="">Todas</option>${opts(Object.keys(CATS),S.cat)}</select></label><label>Estado<select data-f="cond"><option value="">Qualquer</option>${opts(CONDS,S.cond)}</select></label><label>Província<select data-f="prov"><option value="">Todas</option>${opts(PROVS,S.prov)}</select></label><label>Preço máximo (Kz)<input type="number" data-f="max" value="${E(S.max)}"></label><label>Ordenar<select data-f="sort">${[['new','Mais recentes'],['low','Mais baratos'],['high','Mais caros']].map(([v,l])=>`<option value="${v}" ${S.sort===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+<div class="row"><button data-a="save">Guardar pesquisa e receber alertas</button><button data-a="clear">Limpar</button></div>
+${S.saved.length?`<div class="row" style="margin-top:8px"><span class="mu">Guardadas:</span>${S.saved.map((x,n)=>`<button data-a="apply" data-id="${n}">${E(x.label||x)}</button><button data-a="unsave" data-id="${n}" aria-label="Apagar pesquisa">✕</button>`).join('')}</div>`:''}<h2>Resultados</h2><div id="res">${grid(results())}</div>`,
+item:()=>{const i=item(S.arg),mine=i.seller==='Eu';return `<div class="two"><div class="card" style="min-width:0">${pics(i)}</div><div><h2 style="margin-top:0">${E(i.t)}</h2><div class="price" style="font-size:22px">${kz(i.price)}</div><div class="mu">${kz(i.price+fee(i.price))} com protecção do comprador</div>
+<div class="box">Categoria: ${i.cat}<br>Marca: ${E(i.brand)}<br>Estado: ${i.cond}<br>Local: ${i.prov}<p>${E(i.desc)}</p></div>
+<div class="box row" data-a="go" data-v="seller" data-id="${i.seller}" style="cursor:pointer"><b>👤 ${i.seller}</b><span class="mu">ver perfil e avaliações ›</span></div>
+${i.sold?'<div class="box">Este artigo já foi vendido.</div>':mine?`<div class="row"><button data-a="sim">Simular uma venda (teste)</button><button class="p" data-a="bump">${i.bump?'Remover destaque':'Destacar anúncio (exemplo: 1 000 Kz)'}</button><button data-a="del">Eliminar anúncio</button></div>`:`<div class="row"><button class="p" data-a="buy">Comprar agora</button><button data-a="msg">Enviar mensagem</button><button data-a="fav" data-id="${i.id}">♥ Favorito</button><button data-a="bundle">${S.bundle.includes(i.id)?'Retirar do pacote':'Juntar ao pacote'}</button></div>
+<div class="row" style="margin-top:10px"><input id="offer" type="number" placeholder="A sua proposta em Kz" style="flex:1"><button data-a="offer">Fazer proposta</button></div><p><button data-a="report">Denunciar anúncio</button></p>`}</div></div>`},
+seller:()=>{const n=S.arg;if(n==='Eu')return V.me();const r=S.reviews[n]||[],b=S.bundle.map(item).filter(i=>i.seller===n&&!i.sold);return `<h2>👤 ${n}</h2><div class="row"><button data-a="follow" class="${S.follow.includes(n)?'on':''}">${S.follow.includes(n)?'A seguir':'Seguir'}</button><span class="mu">${r.length?'★ '+(r.reduce((s,x)=>s+x[0],0)/r.length).toFixed(1)+' · '+r.length+' avaliações':'Sem avaliações'}</span></div>
+${b.length?`<div class="box">Pacote: ${b.length} artigo(s). Com 2 ou mais, 10% de desconto.<br><button class="p" data-a="buybundle">Comprar pacote</button></div>`:''}<h3>Artigos</h3>${grid(S.items.filter(i=>i.seller===n))}<h3>Avaliações</h3>${r.map(x=>`<div class="box">${'★'.repeat(x[0])} ${E(x[1])}</div>`).join('')}`},
+sell:()=>`<h2>Vender um artigo</h2>${S.vac?'<div class="box">Modo de férias activo: os seus anúncios estão ocultos.</div>':''}<div class="box"><label>Fotografias (até 5)<input type="file" id="photo" accept="image/*" multiple></label><label>Título<input id="st" maxlength="80"></label><label>Descrição<textarea id="sd" rows="3"></textarea></label><label>Categoria<select id="sc">${opts(Object.keys(CATS))}</select></label><label>Marca<input id="sb"></label><label>Estado<select id="se">${opts(CONDS,'Bom')}</select></label><label>Província<select id="sv">${opts(PROVS)}</select></label><label>Preço (Kz)<input id="sp" type="number" min="1"></label><div class="mu">Vender não tem comissão neste exemplo.</div><p><button class="p" data-a="publish">Publicar anúncio</button></p></div>`,
+checkout:()=>{const ids=S.arg.ids,list=ids.map(item),p=S.arg.price,tech=list.some(i=>['Telemóveis','Electrónica'].includes(i.cat));return `<h2>Finalizar compra</h2><div class="box">${list.map(i=>E(i.t)).join('<br>')}</div>
+<div class="box"><label>Entrega<select id="ship">${opts(Object.keys(SHIP))}</select></label><label>Ponto de recolha (se escolheu essa entrega)<select id="point">${opts(POINTS)}</select></label><label>Morada (para entrega ao domicílio)<input id="addr" placeholder="Bairro, rua, referência"></label><label>Pagamento<select id="pay">${opts(['Multicaixa Express','Pagamento por referência','Unitel Money','Saldo Mugary'])}</select></label>
+<label><input type="checkbox" id="ver"> <b>Verificação electrónica do artigo (opcional, +5 000 Kz)</b><br><span class="mu">Um técnico confirma o funcionamento${tech?', bateria, ecrã e número de série':' e a autenticidade'} antes da entrega.</span></label></div>
+<div class="box">Artigos: ${kz(p)}<br>Protecção do comprador: ${kz(fee(p))}<br>Entrega: <span id="sc1"></span><br>Verificação: <span id="vc"></span><br><b>Total: <span id="tot"></span></b></div><button class="p" data-a="pay">Pagar (simulação)</button>`},
+inbox:()=>`<h2>Mensagens</h2>${S.chats.map(c=>`<div class="box item" data-a="go" data-v="chat" data-id="${c.id}"><b>${c.with==='Eu'?'Comprador':c.with}</b> · ${E(item(c.item)?.t)}<div class="mu">${E((c.msgs[c.msgs.length-1]||{}).t||'Nova conversa')}</div></div>`).join('')}`,
+chat:()=>{const c=S.chats.find(c=>c.id==S.arg),i=item(c.item);return `<h2>${c.with}</h2><div class="box item row" data-a="go" data-v="item" data-id="${i.id}">${i.ico} ${E(i.t)} · ${kz(i.price)}</div>${c.msgs.map(m=>`<div class="msg ${m.me?'me':''}">${E(m.t)}${m.accepted&&!i.sold?`<br><button class="p" data-a="buyoffer" data-id="${i.id}" data-v="${m.accepted}">Comprar por ${kz(m.accepted)}</button>`:''}</div>`).join('')}<div class="row"><input id="m" placeholder="Escreva uma mensagem" style="flex:1"><button class="p" data-a="send">Enviar</button></div>`},
+orders:()=>{const l=S.orders;return `<h2>Encomendas e vendas</h2>${l.length?l.map(orderCard).join(''):'<div class="box mu">Compre um artigo, ou simule uma venda num anúncio seu.</div>'}`},
+track:()=>{const o=S.orders.find(o=>o.id==S.arg);prep(o);return `<h2>Rastreio ${o.track}</h2><div class="box">${label(o)}</div><div class="box">${timeline(o)}</div><button data-a="opencourier" data-id="${o.id}">Entrar como equipa (teste)</button>`},
+me:()=>`<h2>👤 O meu perfil ${S.idv?'<span class="tag">✓ Identidade verificada</span>':''}</h2><div class="row"><button data-a="go" data-v="orders">📦 Encomendas e vendas</button><button data-a="go" data-v="wallet">💰 Carteira</button><button data-a="go" data-v="favs">♥ Favoritos</button><button data-a="go" data-v="staff">🔑 Acesso da equipa</button></div>
+<div class="box"><h3 style="margin-top:0">Verificação electrónica de identidade (opcional)</h3>${S.idv?'Conta verificada (simulação).':'<div class="mu">BI e selfie. No protótipo não se envia nenhum documento.</div><p><button class="p" data-a="idv">Simular verificação</button></p>'}</div>
+<div class="box"><button data-a="vac" class="${S.vac?'on':''}">Modo de férias: ${S.vac?'ligado':'desligado'}</button><div class="row" style="margin-top:8px"><span class="mu">A seguir:</span>${S.follow.map(n=>`<button data-a="go" data-v="seller" data-id="${n}">${n}</button>`).join('')||'<span class="mu">ninguém</span>'}</div></div><h3>Os meus anúncios</h3>${grid(S.items.filter(i=>i.seller==='Eu'))}`,
+favs:()=>`<h2>Favoritos</h2>${grid(S.favs.map(item).filter(Boolean))}`,
+wallet:()=>`<h2>Carteira</h2><div class="box">Disponível: <b>${kz(S.bal)}</b><br>Pendente: ${kz(S.pend)}</div><div class="box"><label>IBAN<input id="iban" placeholder="AO06 …"></label><label>Valor (Kz)<input id="wv" type="number"></label><button class="p" data-a="withdraw">Levantar (simulação)</button></div>${S.moves.map(m=>`<div class="box">${E(m)}</div>`).join('')}`,
+notif:()=>`<h2>Notificações</h2>${S.notes.map(n=>`<div class="box">${E(n)}</div>`).join('')}`,
+help:()=>`<h2>Ajuda e segurança</h2>${[['Protecção do comprador','O dinheiro só passa para o vendedor depois de confirmar a recepção. Se o artigo não chegar, vier danificado ou diferente, abra uma disputa.'],['Taxas (valores de exemplo)','Protecção: 5% + 200 Kz, paga pelo comprador. Destaque e verificação são opcionais.'],['Pagamentos','Faça sempre o pagamento dentro da plataforma.']].map(x=>`<div class="box"><b>${x[0]}</b><br>${x[1]}</div>`).join('')}`,
+register:()=>S.user?`<h2>A minha conta</h2><div class="box"><b>${E(S.user.name)}</b><br>${E(S.user.phone)} · ${E(S.user.prov)}</div><button data-a="logout">Terminar sessão</button> <button data-a="go" data-v="terms">Termos de uso</button>`:`<h2>Criar conta</h2><div class="box mu">Demonstração: use dados inventados. Nenhum SMS é enviado.</div><div class="box"><label>Nome<input id="un"></label><label>Telemóvel<input id="up" inputmode="tel" placeholder="9XX XXX XXX"></label><label>Província<select id="uv">${opts(PROVS)}</select></label><label><input type="checkbox" id="u18"> Tenho 18 anos ou mais</label><label><input type="checkbox" id="ut"> Li e aceito os termos de uso</label><p><button data-a="go" data-v="terms">Ler os termos</button></p>${S.code?`<div class="box">Código de demonstração: <b>${S.code}</b></div><label>Código recebido<input id="uc" inputmode="numeric"></label><button class="p" data-a="confirm">Confirmar e entrar</button>`:'<button class="p" data-a="sendcode">Receber código</button>'}</div>`,
+terms:()=>`<h2>Termos de uso (resumo, versão preliminar)</h2>${TERMS.map((t,n)=>`<div class="box"><b>${n+1}. ${t[0]}</b><br>${t[1]}</div>`).join('')}<button data-a="go" data-v="register">Voltar ao registo</button>`,
+staff:()=>`<h2>Acesso da equipa</h2><div class="box mu">Demonstração: o código é 1234.</div><div class="box"><label>Função<select id="role">${Object.entries(ROLES).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><label>Ponto (só para atendentes)<select id="spt">${opts(POINTS)}</select></label><label>Código de acesso<input id="pin" type="password" inputmode="numeric"></label><button class="p" data-a="stafflogin">Entrar</button></div>`,
+courier:()=>{const l=S.orders.map(prep).filter(mine),pt=S.staff.role==='ponto';return `<h2>${pt?'🏪 '+E(S.staff.point):'🛵 Área do estafeta'}</h2><div class="mu">${pt?'Receber pacotes e entregar aos compradores':'Recolhas e entregas'}</div>
+<div class="box"><div class="row"><button class="p" data-a="scan">📷 Ler QR com a câmara</button></div><video id="cam" playsinline muted></video><label>Ou fotografe o QR<input type="file" id="qrfile" accept="image/*" capture="environment"></label><div class="row"><input id="tc" placeholder="Ou escreva o código MB-XXXXXX" style="flex:1"><button data-a="find">Procurar</button></div></div>${scanned()}
+<h3>${pt?'Pacotes a tratar neste ponto':'As minhas recolhas e entregas'}</h3>${l.map(o=>`<div class="box item" data-a="pick" data-v="${o.track}"><b>${o.track}</b> · ${o.st}<div class="mu">${o.drop?'Entrada: '+E(o.drop):'Recolha no vendedor'} → ${E(o.point||o.addr||'—')}</div></div>`).join('')||'<div class="box mu">Sem encomendas pendentes.</div>'}`},
+admin:()=>`<h2>Administração (demonstração)</h2><div class="box">Anúncios: ${S.items.length}<br>Encomendas: ${S.orders.length}<br>Volume: ${kz(S.orders.filter(o=>!['Cancelada','Reembolsada'].includes(o.st)).reduce((s,o)=>s+o.total,0))}<br>Disputas abertas: ${S.orders.filter(o=>o.st==='Em disputa').length}</div><h3>Denúncias</h3>${S.reports.map((r,n)=>`<div class="box">${E(item(r)?.t||'Artigo removido')} <button data-a="remove" data-id="${n}">Remover anúncio</button></div>`).join('')||'<div class="box mu">Sem denúncias.</div>'}`
+};
+function totals(){if(S.v!=='checkout')return;const s=SHIP[$('#ship').value],v=$('#ver').checked?5000:0,p=S.arg.price;$('#sc1').textContent=kz(s);$('#vc').textContent=kz(v);$('#tot').textContent=kz(p+fee(p)+s+v)}
+function render(){stopCam();$('#app').innerHTML=V[S.v]();if(window.QRCode&&document.querySelectorAll)document.querySelectorAll('[data-qr]').forEach(e=>new QRCode(e,{text:e.dataset.qr,width:150,height:150}));if(S.v==='register'&&S.form&&$('#un')){$('#un').value=S.form.un;$('#up').value=S.form.up}$('#nav').innerHTML=[['home','🏠','Início'],['search','🔍','Pesquisar'],['sell','➕','Vender'],['inbox','💬','Mensagens'],['me','👤','Perfil']].map(([v,i,l])=>`<button data-a="go" data-v="${v}" class="${S.v===v?'on':''}"><b>${i}</b>${l}</button>`).join('');if(S.staff)$('#nav').innerHTML=`<button data-a="staffout"><b>🚪</b>Sair (${ROLES[S.staff.role]})</button>`;if(document.querySelectorAll)document.querySelectorAll('header button').forEach(b=>b.style.display=S.staff?'none':'');totals();try{localStorage.setItem('mugary',JSON.stringify(S))}catch(e){}}
+function go(v,a){if(S.staff)v=S.staff.role==='admin'?'admin':'courier';else if(v==='courier'||v==='admin')v='staff';if(S.v==='register'&&$('#un'))S.form={un:$('#un').value,up:$('#up').value};S.v=v;S.arg=a;render();scrollTo(0,0)}
+const tog=(a,x)=>{const n=a.indexOf(x);n<0?a.push(x):a.splice(n,1)};
+const ord=id=>S.orders.find(o=>o.id==id);
+const buy=(ids,price)=>go('checkout',{ids,price});
+function sendOffer(){const i=item(S.arg),v=+$('#offer').value;if(!(v>0&&v<=i.price))return toast('Indique um valor até ao preço do artigo.');const c=chatFor(i);c.msgs.push({me:true,t:'Proposta: '+kz(v)});const ok=v>=i.price*.8;c.msgs.push(ok?{me:false,t:'Proposta aceite!',accepted:v}:{me:false,t:'Consigo fazer por '+kz(i.price*.9)+'.',accepted:Math.round(i.price*.9)});note('Resposta à sua proposta: '+i.t);go('chat',c.id)}
+const A={
+go:(d)=>go(d.v,d.id??null),
+cat:d=>{S.cat=d.v;render()},
+fav:d=>{tog(S.favs,+d.id);render()},
+follow:()=>{tog(S.follow,S.arg);render()},
+save:()=>{const label=[S.q,S.cat,S.cond,S.prov,S.max&&'até '+kz(+S.max)].filter(Boolean).join(' · ');if(!label)return toast('Escreva algo ou escolha um filtro primeiro.');S.saved.push({label,q:S.q,cat:S.cat,cond:S.cond,prov:S.prov,max:S.max});toast('Pesquisa guardada. Avisamos quando houver novidades.');render()},
+apply:d=>{const x=S.saved[d.id];Object.assign(S,typeof x==='string'?{q:x}:{q:x.q,cat:x.cat,cond:x.cond,prov:x.prov,max:x.max});render()},
+unsave:d=>{S.saved.splice(+d.id,1);render()},
+clear:()=>{S.q=S.cat=S.cond=S.prov=S.max='';render()},
+buy:()=>buy([+S.arg],item(S.arg).price),
+buyoffer:d=>buy([+d.id],+d.v),
+bundle:()=>{tog(S.bundle,+S.arg);toast('Pacote actualizado. Veja-o no perfil do vendedor.');render()},
+buybundle:()=>{const l=S.bundle.map(item).filter(i=>i.seller===S.arg&&!i.sold),p=l.reduce((s,i)=>s+i.price,0);buy(l.map(i=>i.id),l.length>1?Math.round(p*.9):p)},
+msg:()=>go('chat',chatFor(item(S.arg)).id),
+offer:sendOffer,
+send:()=>{const t=$('#m').value.trim();if(!t)return;const c=S.chats.find(c=>c.id==S.arg);c.msgs.push({me:true,t},{me:false,t:'Obrigado pela mensagem! (resposta automática)'});render()},
+report:()=>{S.reports.push(+S.arg);toast('Denúncia enviada para moderação.')},
+remove:d=>{const id=S.reports.splice(+d.id,1)[0],i=item(id);if(i)i.sold=true;render()},
+bump:()=>{const i=item(S.arg);if(!i.bump){if(S.bal<1000)return toast('Saldo insuficiente.');S.bal-=1000;S.moves.unshift('Destaque: −1 000 Kz')}i.bump=!i.bump;render()},
+del:()=>{item(S.arg).sold=true;S.items=S.items.filter(i=>i.id!=S.arg||S.orders.some(o=>o.ids.includes(i.id)));go('me')},
+publish:()=>{const t=$('#st').value.trim(),p=+$('#sp').value,cat=$('#sc').value;if(!t||!(p>0))return toast('Preencha o título e o preço.');const i={id:S.nid++,t,desc:$('#sd').value,cat,brand:$('#sb').value||'—',cond:$('#se').value,prov:$('#sv').value,price:p,ico:CATS[cat],seller:'Eu',sold:false,bump:false};
+const done=()=>{S.items.push(i);note('Anúncio publicado: '+t);S.saved.forEach(x=>{if(x.label&&(!x.cat||x.cat===i.cat)&&(!x.cond||x.cond===i.cond)&&(!x.prov||x.prov===i.prov)&&(!x.max||i.price<=+x.max)&&(i.t+' '+i.brand).toLowerCase().includes((x.q||'').toLowerCase()))note('Novo artigo para a sua pesquisa "'+x.label+'": '+t)});toast('Publicado!');go('item',i.id)},fs=Array.from($('#photo').files||[]).slice(0,5);if(!fs.length)return done();Promise.all(fs.map(f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)}))).then(a=>{i.imgs=a;i.img=a[0];done()}).catch(()=>toast('Não foi possível ler as fotografias.'))},
+pay:()=>{const addr=$('#addr').value.trim(),ship=$('#ship').value,pay=$('#pay').value,ver=$('#ver').checked,p=S.arg.price,total=p+fee(p)+SHIP[ship]+(ver?5000:0);if(ship==='Entrega ao domicílio'&&!addr)return toast('Indique a morada.');if(pay==='Saldo Mugary'){if(S.bal<total)return toast('Saldo insuficiente.');S.bal-=total;S.moves.unshift('Compra: −'+kz(total))}
+const l=S.arg.ids.map(item);l.forEach(i=>i.sold=true);S.bundle=S.bundle.filter(x=>!S.arg.ids.includes(x));S.orders.unshift({id:S.nid++,ids:S.arg.ids,names:l.map(i=>i.t),seller:l[0].seller,total,ship,pay,ver,addr,point:ship==='Ponto de recolha'?$('#point').value:'',track:newTrack(),code:String(1000+Math.floor(Math.random()*9000)),st:'Paga',hist:[['Paga',new Date().toLocaleString('pt-PT')]]});note('Pagamento simulado confirmado.');go('orders')},
+sim:()=>{const i=item(S.arg);i.sold=true;const o=prep({id:S.nid++,ids:[i.id],names:[i.t],seller:'Eu',sale:true,price:i.price,total:i.price,ship:'Ponto de recolha',point:POINTS[0],pay:'Multicaixa Express',ver:false,st:'Paga'});S.orders.unshift(o);note('Vendeu '+i.t+'! Entregue a encomenda '+o.track+'.');go('orders')},
+track:d=>go('track',d.id),
+opencourier:d=>{S.scan=ord(d.id).track;go('staff')},
+stafflogin:()=>{if($('#pin').value!=='1234')return toast('Código de acesso errado.');const role=$('#role').value;S.staff={role,point:role==='ponto'?$('#spt').value:''};go(role==='admin'?'admin':'courier')},
+staffout:()=>{S.staff=null;S.scan='';go('home')},
+pick:d=>found(d.v),
+find:()=>found($('#tc').value),
+scan:async()=>{try{stopCam();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('#cam');v.srcObject=stream;v.style.display='block';await v.play();tick()}catch(e){stopCam();toast('Câmara indisponível aqui. Fotografe o QR ou escreva o código.')}},
+advance:d=>{const o=ord(d.id),n=nextStep(o);if(!n)return;if(n[1]==='Entregue'&&$('#bc').value.trim()!==o.code)return toast('Código do comprador errado.');log(o,n[1]);render()},
+meet:d=>{log(ord(d.id),'Entregue');render()},
+cancel:d=>{release(ord(d.id),'Cancelada')},
+refund:d=>{release(ord(d.id),'Reembolsada')},
+ok:d=>{const o=ord(d.id);log(o,'Concluída');if(o.sale){S.bal+=o.price;S.moves.unshift('Venda '+o.track+': +'+kz(o.price))}toast('Pagamento libertado ao vendedor.');render()},
+dispute:d=>{log(ord(d.id),'Em disputa');render()},
+rate:d=>{const o=ord(d.id);(S.reviews[o.seller]||(S.reviews[o.seller]=[])).push([+$('#r'+o.id).value,$('#rt'+o.id).value]);o.rated=true;toast('Obrigado pela avaliação.');render()},
+sendcode:()=>{const n=$('#un').value.trim(),p=$('#up').value.replace(/\s/g,'');if(!n||!/^9\d{8}$/.test(p))return toast('Indique o nome e um número com 9 dígitos começado por 9.');if(!$('#u18').checked||!$('#ut').checked)return toast('Confirme a idade e aceite os termos.');S.draft={name:n,phone:p,prov:$('#uv').value};S.code=String(1000+Math.floor(Math.random()*9000));render()},
+confirm:()=>{if($('#uc').value.trim()!==S.code)return toast('Código errado.');S.user=S.draft;S.code=S.draft=null;note('Conta criada. Bem-vindo, '+S.user.name+'!');go('home')},
+logout:()=>{S.user=null;render()},
+idv:()=>{S.idv=true;note('Identidade verificada (simulação).');render()},
+vac:()=>{S.vac=!S.vac;render()},
+withdraw:()=>{const v=+$('#wv').value;if(!$('#iban').value.trim()||!(v>0&&v<=S.bal))return toast('Indique o IBAN e um valor disponível.');S.bal-=v;S.moves.unshift('Levantamento: −'+kz(v));render()}
+};
+function release(o,st){log(o,st);o.ids.forEach(id=>{const i=item(id);if(i)i.sold=false});if(!o.sale){S.bal+=o.total;S.moves.unshift('Reembolso: +'+kz(o.total))}toast(st+(o.sale?'.':': valor devolvido à carteira.'));render()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t){e.stopPropagation();const a=t.dataset.a;if(!S.user&&['buy','buyoffer','buybundle','offer','msg','publish'].includes(a)){toast('Crie uma conta para continuar.');return go('register')}A[a](t.dataset)}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#res').innerHTML=grid(results())}totals()});
+document.addEventListener('change',e=>{if(e.target.dataset.drop){ord(e.target.dataset.drop).drop=e.target.value;toast(e.target.value?'Deixe o pacote em '+e.target.value:'O estafeta vai recolher.');render();return}
+if(e.target.id==='qrfile'&&e.target.files[0]){const im=new Image();im.onload=()=>{const t=readQR(im,im.width,im.height);t?found(t):toast('Não consegui ler o QR. Aproxime mais ou escreva o código.')};im.src=URL.createObjectURL(e.target.files[0]);return}
+const f=e.target.dataset.f;if(f){S[f]=e.target.value;if(S.v==='search')$('#res').innerHTML=grid(results())}totals()});
+function start(d){try{const k=JSON.parse(localStorage.getItem('mugary'));if(k&&k.items)S=Object.assign(S,k)}catch(e){}if(d&&d.items)S=Object.assign(S,d);render()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
