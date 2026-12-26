@@ -274,7 +274,7 @@ const [u,l,r,c,st,od,ve]=await Promise.all([sb.rpc('admin_users'),sb.from('listi
 if(u.error||l.error||r.error){adm={error:true};return}adm={users:u.data,listings:l.data,reports:r.data,counts:c.data||{},staff:st.data||[],orders:od.data||[],ver:ve.data||[],shown:{}}}
 const day=t=>t?new Date(t).toLocaleDateString('pt-PT'):'—';
 const demoAdmin=V.admin;
-V.admin=()=>{if(!online)return demoAdmin();if(!uid)return `<h2>🔐 Administração</h2><div class="box"><label>E-mail de administrador<input id="ae" type="email"></label><label>Palavra-passe<input id="ap" type="password"></label><button class="p" data-a="adminlogin">Entrar</button></div>`;
+V.admin=()=>{if(!online)return demoAdmin();if(!uid)return `<h2>🔐 Administração</h2><div class="box"><label>E-mail de administrador<input id="ae" type="email"></label><label>Palavra-passe<input id="ap" type="password"></label><button class="p" data-a="adminlogin">Entrar</button> <button data-a="forgot">Esqueci a palavra-passe</button></div>`;
 if(!adm||adm.denied||adm.error)return `<h2>🔐 Administração</h2><div class="box">${adm&&adm.denied?'Esta conta não é de administrador.':'Não foi possível carregar os dados.'}<p class="mu">${E((S.user&&S.user.name)||'')}</p><button data-a="adminreload">Actualizar</button> <button data-a="adminout">Terminar sessão</button></div>`;
 const a=adm;return `<h2>🔐 Painel do administrador</h2><div class="row"><button data-a="adminreload">Actualizar</button><button data-a="adminout">Terminar sessão</button></div>
 <div class="box">Utilizadores: <b>${a.users.length}</b><br>Anúncios activos: <b>${a.listings.filter(x=>x.status==='active'&&!x.blocked).length}</b><br>Conversas: <b>${a.counts.conversations||0}</b> · Mensagens: <b>${a.counts.messages||0}</b><br>Denúncias abertas: <b>${a.reports.length}</b></div>
@@ -352,9 +352,9 @@ A.blockuser=async d=>{const {error}=await sb.from('blocks').insert({blocked:d.id
 A.unblock=async d=>{await sb.from('blocks').delete().eq('blocked',d.id);await loadExtras();render()};
 A.newpass=async()=>{const password=$('#np').value;if(password.length<8)return toast('Use 8 ou mais caracteres.');const {error}=await sb.auth.updateUser({password});if(error)return toast('Não foi possível: '+error.message);toast('Palavra-passe alterada.');go('me')};
 V.newpass=()=>'<h2>Nova palavra-passe</h2><div class="box"><label>Nova palavra-passe<input id="np" type="password"></label><button class="p" data-a="newpass">Guardar</button></div>';
-A.forgot=async()=>{const email=$('#ue').value.trim();if(!email)return toast('Escreva o seu e-mail no campo acima.');const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://mugary.netlify.app'});toast(error?'Não foi possível enviar o e-mail.':'Se a conta existir, receberá um e-mail para mudar a palavra-passe.')};
+A.forgot=async()=>{const email=($('#ue')||$('#ae')).value.trim();if(!email)return toast('Escreva o seu e-mail no campo acima.');const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://mugary.netlify.app'});toast(error?'Não foi possível enviar o e-mail.':'Se a conta existir, receberá um e-mail para mudar a palavra-passe.')};
 const baseRegister=V.register;
-V.register=()=>baseRegister()+(online&&!S.user&&mode==='login'?' <button data-a="forgot">Esqueci a palavra-passe</button>':'');
+V.register=()=>baseRegister()+(online&&!S.user&&mode==='login'?'<div class="box">Não se lembra da palavra-passe? Escreva o e-mail acima e toque aqui:<br><button data-a="forgot">Esqueci a palavra-passe</button></div>':'');
 if(sb&&sb.auth.onAuthStateChange)sb.auth.onAuthStateChange(e=>{if(e==='PASSWORD_RECOVERY')setTimeout(()=>go('newpass'),800)});
 const demoNotif=V.notif;
 V.notif=()=>{if(!online)return demoNotif();if(!uid)return '<h2>Notificações</h2><div class="box mu">Entre na sua conta para ver os avisos.</div>';if(notes.some(n=>!n.seen)){sb.from('notifications').update({seen:true}).eq('seen',false).then(()=>{notes.forEach(n=>n.seen=true);badge()})}return `<h2>Notificações</h2>${notes.map(n=>`<div class="box">${n.seen?'':'● '}${E(n.body)}<div class="mu">${ago(n.created_at)}</div></div>`).join('')||'<div class="box mu">Sem avisos.</div>'}`};
