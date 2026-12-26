@@ -1,4 +1,4 @@
 # Mugary Business
 
-Protótipo de marketplace para Angola. Os dados e pagamentos são simulados.
+Marketplace para Angola. Contas, anúncios e fotografias guardados no Supabase; pagamentos, encomendas e mensagens ainda simulados.
 O site é o ficheiro `index.html`.

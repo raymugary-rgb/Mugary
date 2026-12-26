@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mugary Business</title>
-<meta name="claude:search" content="Protótipo navegável de um marketplace generalista em kwanzas. Permite pesquisar, vender, negociar, comprar e acompanhar encomendas, com verificação opcional. Todos os dados e pagamentos são simulados.">
+<meta name="claude:search" content="Protótipo navegável de um marketplace generalista em kwanzas. Permite pesquisar, vender, negociar, comprar e acompanhar encomendas, com verificação opcional. Os pagamentos são simulados.">
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b1a;--mu:#6d6a65;--ln:#e3e0da;--ac:#b4232c;--act:#fff;--soft:#f8e9ea;--ok:#1d7a46}
 @media (prefers-color-scheme:dark){:root{--bg:#131211;--card:#1e1d1b;--tx:#f1efec;--mu:#a29e97;--ln:#33312d;--ac:#ff6b6f;--act:#1b0506;--soft:#3a1f21;--ok:#5fd394}}
@@ -50,12 +50,13 @@ nav b{display:block;font-size:19px}
 </style>
 </head>
 <body>
-<header><div class="w row"><h1 data-a="go" data-v="home">Mugary Business</h1><span class="mu">Protótipo · dados simulados</span><span class="sp"></span><button data-a="go" data-v="notif" aria-label="Notificações">🔔</button><button data-a="go" data-v="help">Ajuda</button><button data-a="go" data-v="register">Conta</button></div></header>
+<header><div class="w row"><h1 data-a="go" data-v="home">Mugary Business</h1><span class="mu">Versão de teste · pagamentos simulados</span><span class="sp"></span><button data-a="go" data-v="notif" aria-label="Notificações">🔔</button><button data-a="go" data-v="help">Ajuda</button><button data-a="go" data-v="register">Conta</button></div></header>
 <main class="w" id="app">A carregar…</main>
 <nav id="nav"></nav>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const CATS={Moda:'👕','Telemóveis':'📱','Electrónica':'💻',Casa:'🛋️','Crianças':'🧸',Desporto:'⚽',Livros:'📚',Beleza:'💄','Auto e Moto':'🛵',Outros:'📦'};
 const CONDS=['Novo com etiqueta','Novo','Muito bom','Bom','Satisfatório'];
@@ -126,7 +127,7 @@ ${S.saved.length?`<div class="row" style="margin-top:8px"><span class="mu">Guard
 item:()=>{const i=item(S.arg),mine=i.seller==='Eu';return `<div class="two"><div class="card" style="min-width:0">${pics(i)}</div><div><h2 style="margin-top:0">${E(i.t)}</h2><div class="price" style="font-size:22px">${kz(i.price)}</div><div class="mu">${kz(i.price+fee(i.price))} com protecção do comprador</div>
 <div class="box">Categoria: ${i.cat}<br>Marca: ${E(i.brand)}<br>Estado: ${i.cond}<br>Local: ${i.prov}<p>${E(i.desc)}</p></div>
 <div class="box row" data-a="go" data-v="seller" data-id="${i.seller}" style="cursor:pointer"><b>👤 ${i.seller}</b><span class="mu">ver perfil e avaliações ›</span></div>
-${i.sold?'<div class="box">Este artigo já foi vendido.</div>':mine?`<div class="row"><button data-a="sim">Simular uma venda (teste)</button><button class="p" data-a="bump">${i.bump?'Remover destaque':'Destacar anúncio (exemplo: 1 000 Kz)'}</button><button data-a="del">Eliminar anúncio</button></div>`:`<div class="row"><button class="p" data-a="buy">Comprar agora</button><button data-a="msg">Enviar mensagem</button><button data-a="fav" data-id="${i.id}">♥ Favorito</button><button data-a="bundle">${S.bundle.includes(i.id)?'Retirar do pacote':'Juntar ao pacote'}</button></div>
+${i.sold?'<div class="box">Este artigo já foi vendido.</div>':mine?`<div class="row"><button data-a="sim">Simular uma venda (teste)</button>${i.remote?'':`<button class="p" data-a="bump">${i.bump?'Remover destaque':'Destacar anúncio (exemplo: 1 000 Kz)'}</button>`}<button data-a="del">Eliminar anúncio</button></div>`:`<div class="row"><button class="p" data-a="buy">Comprar agora</button><button data-a="msg">Enviar mensagem</button><button data-a="fav" data-id="${i.id}">♥ Favorito</button><button data-a="bundle">${S.bundle.includes(i.id)?'Retirar do pacote':'Juntar ao pacote'}</button></div>
 <div class="row" style="margin-top:10px"><input id="offer" type="number" placeholder="A sua proposta em Kz" style="flex:1"><button data-a="offer">Fazer proposta</button></div><p><button data-a="report">Denunciar anúncio</button></p>`}</div></div>`},
 seller:()=>{const n=S.arg;if(n==='Eu')return V.me();const r=S.reviews[n]||[],b=S.bundle.map(item).filter(i=>i.seller===n&&!i.sold);return `<h2>👤 ${n}</h2><div class="row"><button data-a="follow" class="${S.follow.includes(n)?'on':''}">${S.follow.includes(n)?'A seguir':'Seguir'}</button><span class="mu">${r.length?'★ '+(r.reduce((s,x)=>s+x[0],0)/r.length).toFixed(1)+' · '+r.length+' avaliações':'Sem avaliações'}</span></div>
 ${b.length?`<div class="box">Pacote: ${b.length} artigo(s). Com 2 ou mais, 10% de desconto.<br><button class="p" data-a="buybundle">Comprar pacote</button></div>`:''}<h3>Artigos</h3>${grid(S.items.filter(i=>i.seller===n))}<h3>Avaliações</h3>${r.map(x=>`<div class="box">${'★'.repeat(x[0])} ${E(x[1])}</div>`).join('')}`},
@@ -213,9 +214,38 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$
 document.addEventListener('change',e=>{if(e.target.dataset.drop){ord(e.target.dataset.drop).drop=e.target.value;toast(e.target.value?'Deixe o pacote em '+e.target.value:'O estafeta vai recolher.');render();return}
 if(e.target.id==='qrfile'&&e.target.files[0]){const im=new Image();im.onload=()=>{const t=readQR(im,im.width,im.height);t?found(t):toast('Não consegui ler o QR. Aproxime mais ou escreva o código.')};im.src=URL.createObjectURL(e.target.files[0]);return}
 const f=e.target.dataset.f;if(f){S[f]=e.target.value;if(S.v==='search')$('#res').innerHTML=grid(results())}totals()});
+/* Base de dados: contas, anúncios e fotografias */
+const SB_URL='https://qhftqqlbfnehatzanfdp.supabase.co',SB_KEY='sb_publishable_xJ57FgX3o2Km4QzjsK5RiA_a2AOZA2Y';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+let online=false,uid=null,busy=false,mode='signup';
+const clean=t=>String(t==null?'':t).replace(/[<>"'&`]/g,'');
+const okPhoto=u=>typeof u==='string'&&u.startsWith(SB_URL+'/storage/v1/object/public/photos/')&&!/["'<>\s]/.test(u);
+const toItem=r=>{const imgs=(r.photos||[]).filter(okPhoto),cat=clean(r.category),n=clean(r.profiles&&r.profiles.name)||'Utilizador';return {id:r.id,remote:true,t:r.title,desc:r.description,cat,brand:r.brand,cond:clean(r.condition),prov:clean(r.province),price:+r.price,seller:r.seller===uid?'Eu':n,imgs,img:imgs[0],ico:CATS[cat]||'📦',sold:r.status!=='active',bump:false}};
+async function load(){if(!sb)return;try{
+const {data:{session}}=await sb.auth.getSession();uid=session?session.user.id:null;
+const {data,error}=await sb.from('listings').select('*, profiles(name)').neq('status','removed').order('id',{ascending:false}).limit(200);if(error)throw error;
+online=true;S.items=data.map(toItem);S.chats=S.chats.filter(c=>item(c.item));S.bundle=S.bundle.filter(id=>item(id));
+if(session){const m=session.user.user_metadata||{};const {data:pr}=await sb.from('profiles').select('name,province').eq('id',uid).maybeSingle();S.user={name:clean(pr&&pr.name||m.name||'Utilizador'),phone:m.phone||session.user.email,prov:pr?pr.province:'Luanda'}}else S.user=null;
+if((S.v==='item'&&!item(S.arg))||(S.v==='chat'&&!S.chats.some(c=>c.id==S.arg)))S.v='home';render()}catch(e){toast('Sem ligação à base de dados: modo de demonstração.')}}
+const demoRegister=V.register;
+V.register=()=>{if(!online||S.user)return demoRegister();const up=mode==='signup';return `<h2>${up?'Criar conta':'Entrar'}</h2><div class="box">${up?`<label>Nome<input id="un" maxlength="40"></label><label>Telemóvel (opcional)<input id="up" inputmode="tel"></label><label>Província<select id="uv">${opts(PROVS)}</select></label>`:''}<label>E-mail<input id="ue" type="email" autocomplete="email"></label><label>Palavra-passe (mínimo 8 caracteres)<input id="pw" type="password"></label>${up?'<label><input type="checkbox" id="u18"> Tenho 18 anos ou mais</label><label><input type="checkbox" id="ut"> Li e aceito os termos de uso</label><p><button data-a="go" data-v="terms">Ler os termos</button></p>':''}<button class="p" data-a="auth">${up?'Criar conta':'Entrar'}</button></div><button data-a="mode">${up?'Já tenho conta':'Criar conta nova'}</button>`};
+A.mode=()=>{mode=mode==='signup'?'login':'signup';render()};
+A.auth=async()=>{if(busy)return;const email=$('#ue').value.trim(),password=$('#pw').value;if(!email||password.length<8)return toast('Indique o e-mail e uma palavra-passe com 8 ou mais caracteres.');let q;
+if(mode==='signup'){const name=clean($('#un').value).trim();if(!name)return toast('Indique o seu nome.');if(!$('#u18').checked||!$('#ut').checked)return toast('Confirme a idade e aceite os termos.');busy=true;q=await sb.auth.signUp({email,password,options:{data:{name,phone:$('#up').value.trim(),province:$('#uv').value}}})}else{busy=true;q=await sb.auth.signInWithPassword({email,password})}
+busy=false;if(q.error)return toast('Não foi possível: '+q.error.message);if(!q.data.session)return toast('Conta criada. Confirme o e-mail e depois entre.');S.form=null;S.v='home';await load();toast('Sessão iniciada.')};
+const demoLogout=A.logout;
+A.logout=async()=>{if(!online)return demoLogout();await sb.auth.signOut();await load()};
+const shrink=f=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);c.toBlob(b=>b?ok(b):no(new Error('foto')),'image/jpeg',.82)};im.onerror=()=>no(new Error('foto'));im.src=URL.createObjectURL(f)});
+const demoPublish=A.publish;
+A.publish=async()=>{if(!online)return demoPublish();if(busy)return;const title=$('#st').value.trim(),price=Math.round(+$('#sp').value);if(!title||!(price>0))return toast('Preencha o título e o preço.');busy=true;toast('A publicar…');try{
+const photos=[];for(const f of Array.from($('#photo').files||[]).slice(0,5)){const path=uid+'/'+Date.now()+'-'+photos.length+'.jpg';const {error}=await sb.storage.from('photos').upload(path,await shrink(f),{contentType:'image/jpeg'});if(error)throw error;photos.push(sb.storage.from('photos').getPublicUrl(path).data.publicUrl)}
+const {data,error}=await sb.from('listings').insert({title,price,photos,description:$('#sd').value.slice(0,2000),category:$('#sc').value,brand:$('#sb').value.trim().slice(0,40)||'—',condition:$('#se').value,province:$('#sv').value}).select('id').single();if(error)throw error;
+await load();toast('Publicado!');go('item',data.id)}catch(e){toast('Não foi possível publicar: '+e.message)}busy=false};
+const demoDel=A.del;
+A.del=async()=>{const i=item(S.arg);if(!i.remote)return demoDel();const {error}=await sb.from('listings').update({status:'removed'}).eq('id',i.id);if(error)return toast('Não foi possível eliminar.');await load();go('me')};
 function start(d){try{const k=JSON.parse(localStorage.getItem('mugary'));if(k&&k.items)S=Object.assign(S,k)}catch(e){}if(d&&d.items)S=Object.assign(S,d);render()}
 window.claude?.hot?.snapshot(()=>S);
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.claude?.hot?.ready?window.claude.hot.ready(d=>{start(d);load()}):(start(window.claude?.hot?.data??{}),load());
 </script>
 </body>
 </html>
