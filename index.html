@@ -95,6 +95,18 @@ button{transition:transform .12s ease,background-color .2s}button:active{transfo
 .filters summary{text-align:center}
 nav button[data-v=sell] b{width:46px;height:46px;margin:-18px auto 0;border-radius:50%;background:var(--ac);color:var(--act);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);filter:none}
 .v-home .tagcard{margin:12px 0 4px;padding:24px 16px 16px}.v-home .tagcard h2{font-size:21px;margin:0 auto 12px}.v-home .tagcard p:not(.hand){display:none}.v-home .tagcard .hand{font-size:21px}.v-home .tagcard .row{flex-wrap:nowrap;gap:6px}.v-home .tagcard button{padding:8px 13px;font-size:14px}
+/* Cores quentes de mercado */
+:root{--bg:#ffe8dc;--card:#fff;--tx:#33131f;--mu:#7c5560;--ln:#f6d3c8;--ac:#d81b4a;--act:#fff;--soft:#ffe3e8;--sun:#ffb21f;--shadow:0 10px 26px -16px rgba(190,40,60,.5)}
+@media (prefers-color-scheme:dark){:root{--bg:#2a0f1a;--card:#3a1826;--tx:#fff1ec;--mu:#dbb3bc;--ln:#5a2b3b;--ac:#ff7a93;--act:#33040f;--soft:#57202f;--sun:#ffc145;--shadow:0 10px 26px -16px #000}}
+body{background:linear-gradient(170deg,#ffd9b8 0,var(--bg) 340px,#ffe3e6 100%) fixed var(--bg)}
+header{background:linear-gradient(100deg,#ff6a2b,#e5245a 60%,#c2185b);backdrop-filter:none}
+header h1{color:#fff}.top input{background:#fff;color:#33131f;border-color:transparent}.top button{background:rgba(255,255,255,.95);color:#c2185b;font-weight:700}
+button.p,nav button[data-v=sell] b{background:linear-gradient(100deg,#e8481c,#d81b4a);border-color:transparent;color:#fff}
+.price{color:var(--ac);font-size:19px}
+.grid>.card:nth-child(4n+1) .ph{background:#ffd978}.grid>.card:nth-child(4n+2) .ph{background:#a8ead3}.grid>.card:nth-child(4n+3) .ph{background:#ffc1cf}.grid>.card:nth-child(4n) .ph{background:#bfe0ff}
+.rounds button:nth-child(4n+1) span{background:#ffd978}.rounds button:nth-child(4n+2) span{background:#a8ead3}.rounds button:nth-child(4n+3) span{background:#ffc1cf}.rounds button:nth-child(4n) span{background:#bfe0ff}
+.tagcard{border-color:var(--sun)}
+@media (prefers-color-scheme:dark){body{background:linear-gradient(170deg,#4a1726 0,var(--bg) 340px) fixed var(--bg)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Início: a etiqueta */
 .tagcard{position:relative;margin:18px 0 8px;padding:30px 22px 24px;text-align:center;background:var(--card);border-radius:28px;box-shadow:var(--shadow);border:2px dashed color-mix(in srgb,var(--sun) 75%,transparent);outline:8px solid var(--card)}
