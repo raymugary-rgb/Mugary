@@ -53,6 +53,13 @@ async function check(out: string) {
   return status;
 }
 
+async function checkTopup(out: string) {
+  const status = await query(out);
+  const result = status === 'TRADE_FINISHED' ? 'paid' : status === 'TRADE_CLOSED' ? 'failed' : '';
+  if (result) { const { error } = await db.rpc('topup_settle', { p_out: out, p_result: result }); if (error) throw error; }
+  return status;
+}
+
 async function refunds() {
   const { data } = await db.rpc('pay_refunds_due');
   for (const r of data || []) {
@@ -89,6 +96,13 @@ async function sweep() {
 async function notification(req: Request) {
   const p = Object.fromEntries(new URLSearchParams(await req.text()));
   if (!configured || !verify(p, cfg.publicKey)) return text('assinatura inválida', 400);
+  const { data: top } = await db.from('topups').select('amount').eq('out_trade_no', p.out_trade_no).maybeSingle();
+  if (top) {
+    if (p.status === 'TRADE_FINISHED' && Number(p.amount) !== Number(top.amount)) return text('valor diferente', 400);
+    const status = await checkTopup(p.out_trade_no);
+    if (p.status === 'TRADE_FINISHED' && status !== 'TRADE_FINISHED') return text('por confirmar', 409);
+    return text('success');
+  }
   const { data: pay } = await db.from('payments').select('order_id, orders(total)').eq('out_trade_no', p.out_trade_no).maybeSingle();
   if (!pay) return text('success'); // reembolsos e pedidos que não são nossos
   if (p.status === 'TRADE_FINISHED') {
@@ -144,6 +158,38 @@ Deno.serve(async (req: Request) => {
         return json({ error: 'Não foi possível iniciar o pagamento. ' + (e as Error).message }, 502);
       }
       return json({ configured: true, order: order!.id });
+    }
+
+    if (body.action === 'deposito') {
+      const amount = Math.round(Number(body.amount));
+      const phone = String(body.phone || '').replace(/\D/g, '').replace(/^244/, '');
+      if (!CHANNELS.includes(body.pay)) return json({ error: 'Forma de pagamento inválida' }, 400);
+      if (!(amount >= 500 && amount <= 500000)) return json({ error: 'Deposite entre 500 e 500 000 Kz' }, 400);
+      if (body.pay === 'Multicaixa Express' && !/^9\d{8}$/.test(phone)) return json({ error: 'Indique o número do Multicaixa Express (9 dígitos)' }, 400);
+      const open = await db.from('topups').select('id').eq('user_id', who.user.id).eq('status', 'PENDENTE').gt('expires_at', new Date().toISOString());
+      if ((open.data?.length || 0) >= 3) return json({ error: 'Tem depósitos por concluir. Aguarde ou pague primeiro.' }, 400);
+      const out = 'DEP' + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+      const hours = body.pay === 'Referência Multicaixa' ? 24 : 40 / 60;
+      const made = await db.from('topups').insert({ user_id: who.user.id, amount, channel: body.pay, out_trade_no: out, expires_at: new Date(Date.now() + hours * 3600e3).toISOString() });
+      if (made.error) throw made.error;
+      try {
+        const r = await call('instant_trade', tradeBiz({
+          channel: body.pay, outTradeNo: out, total: amount, phone, subject: 'Mugary deposito',
+          ip: (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '127.0.0.1',
+        }, cfg));
+        await db.from('topups').update({ link: r.dynamic_link || '', entity: String(r.entity_id || ''), reference: String(r.reference_id || '') }).eq('out_trade_no', out);
+      } catch (e) {
+        await call('trade_close', { out_trade_no: out }).catch(() => {});
+        await db.rpc('topup_settle', { p_out: out, p_result: 'failed' });
+        return json({ error: 'Não foi possível iniciar o depósito. ' + (e as Error).message }, 502);
+      }
+      return json({ configured: true });
+    }
+
+    if (body.action === 'dep_verificar') {
+      const { data: top } = await db.from('topups').select('out_trade_no, user_id').eq('id', body.topup).maybeSingle();
+      if (!top || top.user_id !== who.user.id) return json({ error: 'Depósito não encontrado' }, 404);
+      return json({ configured: true, status: await checkTopup(top.out_trade_no) });
     }
 
     if (body.action === 'verificar' || body.action === 'cancelar') {
